@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "pages/tank/tank"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "赛博鱼缸",
+    "backgroundColor": "#04070d",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

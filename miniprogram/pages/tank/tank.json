@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "param-panel": "../../components/param-panel/param-panel"
+  },
+  "disableScroll": true
+}

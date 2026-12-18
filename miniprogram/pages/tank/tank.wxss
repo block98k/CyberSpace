@@ -1,0 +1,218 @@
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #04070d;
+  overflow: hidden;
+}
+
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 20px;
+  padding-right: 20px;
+  padding-bottom: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.brand-bar {
+  width: 4px;
+  height: 28px;
+  border-radius: 4px;
+  margin-right: 10px;
+  background: linear-gradient(180deg, #5fe6ff, #a98cff);
+  box-shadow: 0 0 10px rgba(95, 230, 255, 0.55);
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #d7ecff;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: #7fb3d6;
+  margin-left: 6px;
+  padding: 2px 7px;
+  background: #0b1524;
+  border: 1px solid #1c3048;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hbtn {
+  font-size: 12px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.hbtn.ghost {
+  color: #9fc7e6;
+  background: #0b1524;
+  border: 1px solid #1c3048;
+}
+
+.hbtn.primary {
+  color: #04121f;
+  font-weight: 700;
+  background: linear-gradient(135deg, #5fe6ff, #8f9cff);
+  box-shadow: 0 0 12px rgba(95, 230, 255, 0.35);
+}
+
+.scene-tabs {
+  display: flex;
+  padding: 0 20px 8px;
+}
+
+.scene-tab {
+  font-size: 13px;
+  padding: 6px 14px;
+  margin-right: 8px;
+  border-radius: 999px;
+  color: #7fb3d6;
+  background: #0b1524;
+  border: 1px solid #1c3048;
+}
+
+.scene-tab.active {
+  color: #5fe6ff;
+  border-color: #2b6f8c;
+  background: #0f2236;
+}
+
+.stage {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.canvas-wrap {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #000000;
+  box-shadow: 0 0 0 1px #16283c, 0 0 26px rgba(60, 160, 230, 0.18);
+}
+
+.tank-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-tip {
+  font-size: 11px;
+  color: #5f86a6;
+  margin-top: 10px;
+  letter-spacing: 0.5px;
+}
+
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+}
+
+.panel-inner {
+  padding: 4px 18px 44px;
+  padding-bottom: calc(44px + env(safe-area-inset-bottom));
+}
+
+.quick-row {
+  display: flex;
+  margin-bottom: 14px;
+}
+
+.quick-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  margin-right: 10px;
+  border-radius: 14px;
+  background: #0b1524;
+  border: 1px solid #1c3048;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.quick-btn:last-child {
+  margin-right: 0;
+}
+
+.quick-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #d7ecff;
+}
+
+.quick-sub {
+  font-size: 11px;
+  color: #6f93b0;
+  margin-top: 4px;
+}
+
+/* 参数区全黑：整页纯黑，只留展示区，点击下方唤醒 */
+.page.is-blackout {
+  background: #000000;
+}
+
+.is-blackout .canvas-wrap {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.wake-zone {
+  flex: 1;
+  background: #000000;
+}
+
+/* 全屏投影模式 */
+.page.is-fullscreen {
+  background: #000000;
+}
+
+.stage-fullscreen {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+}
+
+.stage-fullscreen .canvas-wrap {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 柔光界面，保持展示与控制的原有布局。 */
+.page { background: #050c12; }
+.brand-bar { width: 5px; height: 5px; background: #9ec8c4; box-shadow: 0 0 12px rgba(144,201,196,.35); }
+.brand-title { font-size: 13px; font-weight: 500; letter-spacing: 2px; color: #c0d3d2; }
+.brand-sub { background: transparent; border: none; color: #6d8992; }
+.hbtn.primary { background: #8ab6b8; color: #122a33; box-shadow: none; }
+.hbtn.ghost { background: #0a141c; border-color: #1b2b35; color: #9fb8bd; }
+.canvas-wrap { border-radius: 24px; box-shadow: 0 0 0 1px rgba(125,169,178,.06); }
+.stage-tip { color: #617f86; }
+.quick-btn { background: #0a141c; border-color: #1b2b35; box-shadow: none; }
+.quick-title { color: #bfd1d3; }

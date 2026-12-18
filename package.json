@@ -1,0 +1,19 @@
+{
+  "name": "cyberspace-aquarium",
+  "version": "0.14.0",
+  "private": true,
+  "description": "A local WeChat mini-program with fourteen luminous aquarium creatures.",
+  "scripts": {
+    "setup": "node scripts/setup.cjs",
+    "test": "node --test tests/engine.test.js",
+    "check": "node scripts/check.cjs",
+    "check:public": "node scripts/check-public.cjs",
+    "build:preview": "node scripts/build-preview.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

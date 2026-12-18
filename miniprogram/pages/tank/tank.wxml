@@ -1,0 +1,59 @@
+<view class="page {{panelHidden ? 'is-blackout' : ''}} {{fullscreen ? 'is-fullscreen' : ''}}" bindlongpress="onLongPress">
+  <!-- 顶部栏：参数区全黑/全屏时隐藏 -->
+  <view class="header" wx:if="{{!panelHidden && !fullscreen}}" style="padding-top: {{statusBarHeight}}px;">
+    <view class="brand">
+      <view class="brand-bar"></view>
+      <view class="brand-title">CYBER TANK</view>
+      <view class="brand-sub">{{sceneName}}</view>
+    </view>
+    <view class="header-actions">
+      <view class="hbtn ghost" bindtap="onTogglePanelHidden">隐藏</view>
+      <view class="hbtn primary" bindtap="onEnterFullscreen">全屏</view>
+    </view>
+  </view>
+
+  <!-- 后续多场景时自动出现的场景切换 -->
+  <view wx:if="{{!panelHidden && !fullscreen && sceneList.length > 1}}" class="scene-tabs">
+    <view
+      wx:for="{{sceneList}}"
+      wx:key="id"
+      class="scene-tab {{sceneId === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectScene"
+    >{{item.name}}</view>
+  </view>
+
+  <!-- 展示区 -->
+  <view class="stage {{fullscreen ? 'stage-fullscreen' : ''}}" style="padding-top: {{fullscreen ? 0 : (panelHidden ? statusBarHeight + 24 : 10)}}px;">
+    <view class="canvas-wrap" style="width: {{canvasCss}}px; height: {{canvasCss}}px;">
+      <canvas
+        type="2d"
+        id="tank"
+        class="tank-canvas"
+        bindtouchstart="onCanvasTouch"
+        bindlongpress="onLongPress"
+      ></canvas>
+    </view>
+    <view wx:if="{{!fullscreen && !panelHidden}}" class="stage-tip">轻触鱼缸投喂 · 鱼吃饵后会慢慢长大</view>
+  </view>
+
+  <!-- 参数区全黑时：点击下方黑色区域唤醒 -->
+  <view wx:if="{{panelHidden && !fullscreen}}" class="wake-zone" bindtap="onWakePanel"></view>
+
+  <!-- 参数面板 -->
+  <scroll-view wx:if="{{!panelHidden && !fullscreen}}" class="panel-scroll" scroll-y>
+    <view class="panel-inner">
+      <view class="quick-row">
+        <view class="quick-btn" bindtap="onNewWater">
+          <text class="quick-title">换一缸水</text>
+          <text class="quick-sub">新布局 · 成长清零</text>
+        </view>
+        <view class="quick-btn" bindtap="onResetParams">
+          <text class="quick-title">恢复默认</text>
+          <text class="quick-sub">本缸 #{{seedShort}}</text>
+        </view>
+      </view>
+      <param-panel schema="{{schema}}" values="{{params}}" bind:change="onParamChange" />
+    </view>
+  </scroll-view>
+</view>

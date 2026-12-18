@@ -1,0 +1,32 @@
+# Real WeChat account configuration is local only.
+/project.config.json
+/project.private.config.json
+/project.*.local.json
+*.local.json
+# Credentials and developer environment.
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+# Dependencies, generated output and machine files.
+node_modules/
+coverage/
+playwright-report/
+test-results/
+preview/bundle.js
+preview/*.bundle.js
+*.map
+*.log
+.DS_Store
+# Reference checkouts, backups and private run artifacts.
+/design/
+/attachments/
+/backups/
+/logs/
+/publish/

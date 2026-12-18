@@ -1,0 +1,74 @@
+<view class="panel">
+  <view class="tabs">
+    <view
+      wx:for="{{groups}}"
+      wx:key="name"
+      class="tab {{activeGroup === item.name ? 'active' : ''}}"
+      data-name="{{item.name}}"
+      bindtap="onTab"
+    >{{item.name}}</view>
+  </view>
+
+  <block wx:for="{{groups}}" wx:key="name" wx:for-item="group">
+    <view class="group" wx:if="{{activeGroup === group.name}}">
+      <view class="row" wx:for="{{group.items}}" wx:key="key">
+        <view class="row-head" wx:if="{{item.type !== 'switch'}}">
+          <text class="label">{{item.label}}</text>
+          <text class="value">{{item.display}}</text>
+        </view>
+
+        <view class="row-switch" wx:if="{{item.type === 'switch'}}">
+          <text class="label">{{item.label}}</text>
+          <switch
+            checked="{{item.value}}"
+            color="#91bfbf"
+            data-key="{{item.key}}"
+            bindchange="onSwitch"
+          />
+        </view>
+
+        <slider
+          wx:if="{{item.type === 'range'}}"
+          class="slider"
+          min="{{item.min}}"
+          max="{{item.max}}"
+          step="{{item.step}}"
+          value="{{item.value}}"
+          activeColor="#91bfbf"
+          backgroundColor="#1b2a3d"
+          block-size="18"
+          block-color="#d2e2df"
+          data-key="{{item.key}}"
+          bindchanging="onSlider"
+          bindchange="onSlider"
+        />
+
+        <view class="stepper" wx:if="{{item.type === 'number'}}">
+          <view class="step-btn" data-key="{{item.key}}" data-delta="-1" bindtap="onStep">−</view>
+          <input
+            class="num-input"
+            type="number"
+            value="{{item.value}}"
+            data-key="{{item.key}}"
+            bindblur="onNumberBlur"
+            bindconfirm="onNumberBlur"
+          />
+          <view class="step-btn" data-key="{{item.key}}" data-delta="1" bindtap="onStep">+</view>
+        </view>
+
+        <view class="chips" wx:if="{{item.type === 'select'}}">
+          <view
+            wx:for="{{item.options}}"
+            wx:for-item="opt"
+            wx:for-index="oi"
+            wx:key="label"
+            class="chip {{opt.active ? 'active' : ''}}"
+            data-key="{{item.key}}"
+            data-idx="{{oi}}"
+            bindtap="onSelect"
+          >{{opt.label}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
