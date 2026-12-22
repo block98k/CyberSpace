@@ -3,6 +3,14 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const publicFiles = new Set(require('./public-files.json'));
+const binaryAssets = new Set([
+  'miniprogram/assets/christmas/bubu-dance.png',
+  'miniprogram/assets/christmas/bubu-run.png',
+  'miniprogram/assets/christmas/bubu.png',
+  'miniprogram/assets/christmas/yier-hood.png',
+  'miniprogram/assets/christmas/yier-santa.png',
+  'miniprogram/assets/christmas/yier.png'
+]);
 function allowed(file) {
   return publicFiles.has(file) && !/(?:^|\/)(?:project\.config\.json|project\.private\.config\.json|\.env(?:\..*)?|[^/]*\.bundle\.js)$/.test(file);
 }
@@ -36,6 +44,12 @@ function checkIndex() {
     if (metadata[2] !== '0') { failures.push([file, 'Unresolved index stage']); continue; }
     if (metadata[0] === '120000' || metadata[0] === '160000') { failures.push([file, 'Symlink or submodule']); continue; }
     if (!allowed(file)) { failures.push([file, 'Outside public file allowlist']); continue; }
+    if (binaryAssets.has(file)) {
+      const bytes = execFileSync('git', ['show', ':' + file], { cwd: root, maxBuffer: 2 * 1024 * 1024 });
+      if (bytes.length > 200 * 1024) failures.push([file, 'Oversized binary asset']);
+      if (bytes.length < 8 || !bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) failures.push([file, 'Invalid PNG asset']);
+      continue;
+    }
     const content = execFileSync('git', ['show', ':' + file], { cwd: root, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
     for (const issue of findIssues(file, content)) failures.push([file, issue]);
   }

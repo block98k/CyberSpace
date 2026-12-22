@@ -19,6 +19,10 @@ function project(x, y, z, out) {
   p.d = clamp((s - 0.62) / 0.68, 0, 1);
   return p;
 }
+// 体积渲染需要从投影结果反推相机空间坐标，固定参数跟随投影一起暴露。
+project.focal = FOCAL;
+project.centerX = 400;
+project.centerY = 400;
 function unproject(x, y, z, out) {
   z = z === undefined ? 0 : z;
   const q = (400 - y) / FOCAL;
@@ -139,7 +143,11 @@ function drawTankFx(ctx,pal,t,glow){
   ctx.restore();
 }
 const MANTA_EDGE_SEGMENTS=48;
-const BUF=[];for(let i=0;i<100;i++)BUF.push({x:0,y:0,s:0,d:0});const OUTLINE=[];
+const BUF=[];for(let i=0;i<100;i++)BUF.push({x:0,y:0,s:0,d:0});const OUTLINE=[];const BELL_TOP={x:0,y:0,s:0,d:0};
+const MANTA_MAX_VERTICES=180;
+const MVX=new Float64Array(MANTA_MAX_VERTICES),MVY=new Float64Array(MANTA_MAX_VERTICES);
+const MCX=new Float64Array(MANTA_MAX_VERTICES),MCY=new Float64Array(MANTA_MAX_VERTICES),MCZ=new Float64Array(MANTA_MAX_VERTICES);
+const MANTA_QUADS=[];const MANTA_POINT={x:0,y:0,s:0,d:0};
 function transform(f,x,y,z,out,ray){
   const yaw=ray&&f.yawBody!==undefined?f.yawBody:(f.yaw||0),pitch=ray&&f.pitchBody!==undefined?f.pitchBody:(f.pitch||0),roll=ray?-.62+(f.roll||0)*.25:(f.tiltZ||0);
   if(ray&&f.yawTail!==undefined){const u=clamp((f.size*.22-x)/Math.max(1,f.size*1.8),0,1.4),dyaw=Math.atan2(Math.sin(f.yawTail-yaw),Math.cos(f.yawTail-yaw))*u,dpitch=((f.pitchTail||0)-pitch)*u,dist=Math.max(0,f.size*.22-x);z-=dist*dyaw*.5;y-=dist*dpitch*.5;x+=dist*(dyaw*dyaw+dpitch*dpitch)/6;}
@@ -165,15 +173,65 @@ function rayPoint(f,side,s,u,out){
   const trailingCurl=.075*Math.sin(beat-.9)*Math.sin(Math.PI*s)*u*(1-s);
   return transform(f,(lead+(trail-lead)*u)*f.size,(.10*(1-s)+lift+trailingCurl)*f.size,side*span*f.size,out,true);
 }
+function mantaWingVolume(ctx,f,color,side,focal,centerX,centerY,sizePx){
+  const detail=sizePx>70,segS=detail?14:10,segU=detail?8:6;
+  let n=0;
+  for(let i=0;i<=segS;i++){
+    for(let j=0;j<=segU;j++){
+      rayPoint(f,side,i/segS,j/segU,MANTA_POINT);
+      const q=MANTA_POINT;MVX[n]=q.x;MVY[n]=q.y;
+      MCX[n]=(q.x-centerX)/q.s;MCY[n]=(centerY-q.y)/q.s;MCZ[n]=focal/q.s;n++;
+    }
+  }
+  MANTA_QUADS.length=0;
+  for(let i=0;i<segS;i++){
+    for(let j=0;j<segU;j++){
+      const a=i*(segU+1)+j,b=(i+1)*(segU+1)+j,c=(i+1)*(segU+1)+j+1,d=i*(segU+1)+j+1;
+      MANTA_QUADS.push(a,b,c,d);
+    }
+  }
+  // 翼膜很薄，两面都可能朝向镜头；逐面片按朝向翻转法线后做体积着色。
+  geometryArt.paintMesh(ctx,color,MVX,MVY,MCX,MCY,MCZ,MANTA_QUADS,true);
+}
+function mantaBodyVolume(ctx,f,color,focal,centerX,centerY){
+  const slices=12,rings=12,xlo=-.85,xhi=.82,cy=-.02,ry=.26,rz=.41,sz=f.size;
+  let n=0;
+  for(let i=0;i<=slices;i++){
+    const t=i/slices,prof=Math.pow(Math.sin(Math.PI*t),.3),x=xlo+(xhi-xlo)*t,rr=ry*prof,rzz=rz*prof;
+    for(let j=0;j<rings;j++){
+      const th=j/rings*TAU;
+      transform(f,x*sz,(cy-rr*Math.cos(th))*sz,rzz*Math.sin(th)*sz,MANTA_POINT,true);
+      const q=MANTA_POINT;MVX[n]=q.x;MVY[n]=q.y;
+      MCX[n]=(q.x-centerX)/q.s;MCY[n]=(centerY-q.y)/q.s;MCZ[n]=focal/q.s;n++;
+    }
+  }
+  MANTA_QUADS.length=0;
+  for(let i=0;i<slices;i++){
+    for(let j=0;j<rings;j++){
+      const j2=(j+1)%rings;
+      const a=i*rings+j,b=(i+1)*rings+j,c=(i+1)*rings+j2,d=i*rings+j2;
+      MANTA_QUADS.push(a,b,c,d);
+    }
+  }
+  geometryArt.paintMesh(ctx,color,MVX,MVY,MCX,MCY,MCZ,MANTA_QUADS,false);
+}
 function drawManta(ctx,f,pal,t,glow){
   const pc=project(f.x,f.y,f.z),color=pal.fish.manta,alpha=.75+.25*pc.d;
-  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.globalCompositeOperation='lighter';
+  const focal=project.focal||920,centerX=project.centerX||400,centerY=project.centerY||400;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  // 翼面和中央头体先建立真正的体积，再把发光轮廓与翼脉叠上去。
+  ctx.globalCompositeOperation='source-over';
+  mantaWingVolume(ctx,f,color,-1,focal,centerX,centerY,f.size*pc.s);
+  mantaWingVolume(ctx,f,color,1,focal,centerX,centerY,f.size*pc.s);
+  mantaBodyVolume(ctx,f,color,focal,centerX,centerY);
+  ctx.globalCompositeOperation='lighter';
   OUTLINE.length=0;
   for(let i=0;i<20;i++){const u=i/19;transform(f,(-.65-1.5*u)*f.size,(-.02-.18*u)*f.size,Math.sin(u*4.5-f.phase*.55)*.13*u*f.size,BUF[i],true);OUTLINE.push(BUF[i]);}
   smooth(ctx,OUTLINE,false);softStroke(ctx,color,.95*pc.s,alpha*.74,glow);
   for(let side=-1;side<=1;side+=2){
     OUTLINE.length=0;for(let i=0;i<=MANTA_EDGE_SEGMENTS;i++){rayPoint(f,side,i/MANTA_EDGE_SEGMENTS,0,BUF[i]);OUTLINE.push(BUF[i]);}for(let i=MANTA_EDGE_SEGMENTS;i>=0;i--){const index=2*MANTA_EDGE_SEGMENTS+1-i;rayPoint(f,side,i/MANTA_EDGE_SEGMENTS,1,BUF[index]);OUTLINE.push(BUF[index]);}
-    smooth(ctx,OUTLINE,false);softStroke(ctx,color,1.05*pc.s,alpha*.94,glow);
+    smooth(ctx,OUTLINE,false);
+    softStroke(ctx,color,1.05*pc.s,alpha*.94,glow);
     // 翼面沿弦向弯曲的几条细线，让透明轮廓仍有立体感。
     for(let k=1;k<=2;k++){OUTLINE.length=0;for(let j=0;j<16;j++){rayPoint(f,side,j/15,k/3,BUF[j]);OUTLINE.push(BUF[j]);}smooth(ctx,OUTLINE,false);softStroke(ctx,color,.4*pc.s,alpha*.24,glow*.3);}
   }
@@ -207,7 +265,13 @@ function drawJelly(ctx,f,pal,t,glow){
   }
   for(let k=0;k<3;k++){OUTLINE.length=0;for(let j=0;j<=18;j++){const u=j/18;transform(f,(k-1)*f.size*.13+Math.sin(u*8-t+k)*f.size*.13*u,-u*f.size*1.3,Math.sin(k*2)*f.size*.12,BUF[j],false);OUTLINE.push(BUF[j]);}smooth(ctx,OUTLINE,false);softStroke(ctx,color,1.05*pc.s,.32*alpha,glow*.55);}
   OUTLINE.length=0;for(let i=0;i<=20;i++){jellyPoint(f,0,Math.PI/2*(1-i/20),BUF[i]);OUTLINE.push(BUF[i]);}for(let i=1;i<=20;i++){jellyPoint(f,Math.PI,Math.PI/2*i/20,BUF[20+i]);OUTLINE.push(BUF[20+i]);}for(let i=1;i<=20;i++){jellyPoint(f,Math.PI+i/20*Math.PI,Math.PI/2,BUF[40+i]);OUTLINE.push(BUF[40+i]);}
-  smooth(ctx,OUTLINE,true);softStroke(ctx,color,.85*pc.s,.64*alpha,glow);
+  smooth(ctx,OUTLINE,true);
+  // 伞盖内的柔和径向体积光，让水母不再只是透明线条。
+  jellyPoint(f,0,0,BELL_TOP);
+  const bell=ctx.createRadialGradient(BELL_TOP.x,BELL_TOP.y,f.size*.06*BELL_TOP.s,BELL_TOP.x,BELL_TOP.y,f.size*1.18*BELL_TOP.s);
+  bell.addColorStop(0,rgba(color,.18*alpha));bell.addColorStop(.5,rgba(color,.075*alpha));bell.addColorStop(1,rgba(color,0));
+  ctx.fillStyle=bell;ctx.fill();
+  softStroke(ctx,color,.85*pc.s,.64*alpha,glow);
   for(let k=0;k<8;k++){OUTLINE.length=0;for(let j=0;j<12;j++){const u=j/11;jellyPoint(f,k/8*TAU+Math.sin(u*4+t*.18+k)*.025,u*Math.PI*.5,BUF[j]);OUTLINE.push(BUF[j]);}smooth(ctx,OUTLINE,false);softStroke(ctx,color,.4*pc.s,.22*alpha,glow*.3);}
   OUTLINE.length=0;for(let i=0;i<64;i++){const th=i/64*TAU;jellyPoint(f,th,Math.PI/2,BUF[i]);BUF[i].y+=Math.sin(th*12+f.phase*.4)*1.6*pc.s;OUTLINE.push(BUF[i]);}smooth(ctx,OUTLINE,true);softStroke(ctx,'#d5bdff',1.05*pc.s,.96*alpha,glow);
   for(let k=0;k<4;k++){const a=k/4*TAU+f.yaw,R=f.size*pc.s;ctx.beginPath();ctx.ellipse(pc.x+Math.cos(a)*R*.19,pc.y-R*.33+Math.sin(a)*R*.09,R*.14,R*.08,a,0,TAU);softStroke(ctx,color,.55*pc.s,.36*alpha,glow*.4);}

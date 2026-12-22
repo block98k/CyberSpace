@@ -75,25 +75,33 @@
   box-shadow: 0 0 12px rgba(95, 230, 255, 0.35);
 }
 
-.scene-tabs {
+.scene-switch {
   display: flex;
-  padding: 0 20px 8px;
+  align-items: center;
 }
 
 .scene-tab {
-  font-size: 13px;
-  padding: 6px 14px;
-  margin-right: 8px;
+  font-size: 12px;
+  line-height: 1;
+  padding: 7px 11px;
+  margin-right: 6px;
   border-radius: 999px;
   color: #7fb3d6;
   background: #0b1524;
   border: 1px solid #1c3048;
+  white-space: nowrap;
+}
+
+.scene-tab:last-child {
+  margin-right: 0;
 }
 
 .scene-tab.active {
-  color: #5fe6ff;
-  border-color: #2b6f8c;
-  background: #0f2236;
+  color: #04121f;
+  font-weight: 700;
+  border-color: #8f9cff;
+  background: linear-gradient(135deg, #5fe6ff, #8f9cff);
+  box-shadow: 0 0 12px rgba(95, 230, 255, 0.3);
 }
 
 .stage {
@@ -212,6 +220,8 @@
 .brand-sub { background: transparent; border: none; color: #6d8992; }
 .hbtn.primary { background: #8ab6b8; color: #122a33; box-shadow: none; }
 .hbtn.ghost { background: #0a141c; border-color: #1b2b35; color: #9fb8bd; }
+.scene-tab { background: #0a141c; border-color: #1b2b35; color: #9fb8bd; }
+.scene-tab.active { background: #8ab6b8; border-color: #8ab6b8; color: #122a33; box-shadow: none; }
 .canvas-wrap { border-radius: 24px; box-shadow: 0 0 0 1px rgba(125,169,178,.06); }
 .stage-tip { color: #617f86; }
 .quick-btn { background: #0a141c; border-color: #1b2b35; box-shadow: none; }

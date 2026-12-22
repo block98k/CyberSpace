@@ -210,3 +210,101 @@ test('水草按种子确定性生成，数量随参数变化', () => {
   assert.ok(a.plants.some(function (p) { return p.kind === 'coral'; }));
   assert.ok(a.plants.some(function (p) { return p.kind === 'seaweed'; }));
 });
+
+test('所有物种的立体身体、鳍膜和正面转向都能绘制', () => {
+  const calls = { fill: 0, stroke: 0 };
+  const gradient = { addColorStop: function () {} };
+  const ctx = new Proxy({}, {
+    get: function (target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return function () { return gradient; };
+      if (prop === 'measureText') return function () { return { width: 0 }; };
+      return function () { if (prop === 'fill' || prop === 'stroke') calls[prop]++; };
+    },
+    set: function (target, prop, value) { target[prop] = value; return true; }
+  });
+  const counts = Object.fromEntries(Object.values(art.SPECIES).map(function (sp) { return [sp.countKey, 1]; }));
+  const { state, params } = makeState(314159, Object.assign(counts, { plants: 0.4, bubbles: 0.3 }));
+  for (const yaw of [0, Math.PI / 2, Math.PI]) {
+    for (const f of state.fish) { f.yaw = yaw; f.yawBody = yaw; f.yawTail = yaw; }
+    scene.draw(ctx, state, params, { sprites: null });
+  }
+  assert.ok(calls.fill > 40, '身体和鳍应该有填充');
+  assert.ok(calls.stroke > 40, '轮廓线和发光仍应保留');
+});
+
+test('圣诞雪夜场景：注册、降雪、雪量同步、点击角色换形象与图片绘制', () => {
+  const scene = scenesLib.getScene('christmas');
+  assert.strictEqual(scene.id, 'christmas');
+  assert.ok(scenesLib.listScenes().some(function (s) { return s.id === 'christmas'; }));
+  const schema = paramsLib.buildSchema(scene);
+  const params = paramsLib.normalize(schema, {});
+  const state = scene.create(20261225, params, {});
+  assert.ok(state.flakes.length > 0);
+  assert.ok(state.ornaments.length > 0);
+  assert.strictEqual(state.snowCount, Math.round(0.75 * state.flakes.length));
+  assert.deepStrictEqual(state.looks, { yier: 0, bubu: 0 });
+
+  const y0 = state.flakes[0].y;
+  scene.update(state, 1 / 60, params);
+  assert.notStrictEqual(state.flakes[0].y, y0, '雪花会下落');
+  scene.feed(state, 400, 600);
+  assert.ok(state.sparkles.length > 0, '点击会撒出雪花星点');
+  assert.ok(state.cheer > 0, '点击会让小熊跳得更高');
+  assert.deepStrictEqual(state.looks, { yier: 0, bubu: 0 }, '点在空白处不换形象');
+  scene.feed(state, 252, 650);
+  assert.strictEqual(state.looks.yier, 1, '点一二会切到下一张图片');
+  assert.strictEqual(state.looks.bubu, 0);
+  scene.feed(state, 548, 640);
+  assert.strictEqual(state.looks.yier, 1);
+  assert.strictEqual(state.looks.bubu, 1, '点布布会切到下一张图片');
+
+  const lessSnow = paramsLib.applyPatch(schema, params, { snow: 0.5 });
+  scene.sync(state, lessSnow);
+  assert.strictEqual(state.snowCount, Math.round(0.5 * state.flakes.length));
+  scene.sync(state, paramsLib.applyPatch(schema, params, { snow: 0 }));
+  assert.strictEqual(state.snowCount, 0, '雪量可以降到 0');
+  scene.sync(state, params);
+
+  const gradient = { addColorStop: function () {} };
+  const ctx = new Proxy({}, {
+    get: function (target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return function () { return gradient; };
+      return function () {};
+    },
+    set: function (target, prop, value) { target[prop] = value; return true; }
+  });
+  scene.draw(ctx, state, params, { sprites: null });
+  assert.deepStrictEqual(Object.keys(scene.imageSources).sort(), ['bubu', 'yier']);
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const key of Object.keys(scene.imageSources)) {
+    const list = scene.imageSources[key];
+    assert.ok(Array.isArray(list) && list.length >= 3, '每个角色需要准备多张形象：' + key);
+    for (const src of list) {
+      const file = path.join(__dirname, '..', 'miniprogram', src.replace(/^\//, ''));
+      assert.ok(fs.existsSync(file), '缺少角色图片 ' + src);
+    }
+  }
+  let imageDraws = 0;
+  ctx.drawImage = function () { imageDraws++; };
+  scene.draw(ctx, state, params, {
+    images: {
+      yier: [{ width: 240, height: 320 }, { width: 220, height: 320 }, { width: 265, height: 320 }],
+      bubu: [{ width: 263, height: 283 }, { width: 232, height: 320 }, { width: 222, height: 320 }]
+    }
+  });
+  assert.strictEqual(imageDraws, 2, '角色图片加载后应直接绘制透明 PNG');
+  let autoChanged = false;
+  for (let i = 0; i < 600; i++) {
+    const beforeYier = state.looks.yier, beforeBubu = state.looks.bubu;
+    scene.update(state, 1 / 60, params);
+    if (state.looks.yier !== beforeYier || state.looks.bubu !== beforeBubu) autoChanged = true;
+  }
+  assert.ok(autoChanged, '角色会随时间随机自动变换形象');
+  for (const f of state.flakes) {
+    assert.ok(isFinite(f.x) && isFinite(f.y) && isFinite(f.rot), '雪花坐标有限');
+  }
+  assert.ok(state.time > 0);
+});

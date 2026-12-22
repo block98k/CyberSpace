@@ -7,11 +7,29 @@ const storage = require('../../utils/storage');
 
 const WORLD = 800;
 
+function sceneUi(scene) {
+  return {
+    sceneName: scene.name,
+    sceneTip: scene.tip || '',
+    newTitle: scene.newTitle || '重新开始',
+    newSub: scene.newSub || '',
+    newConfirmTitle: scene.newConfirmTitle || '确认',
+    newConfirmContent: scene.newConfirmContent || '',
+    newConfirmButton: scene.newConfirmButton || '确认'
+  };
+}
+
 Page({
   data: {
     statusBarHeight: 20,
     sceneId: 'aquarium',
     sceneName: '赛博鱼缸',
+    sceneTip: '',
+    newTitle: '换一缸水',
+    newSub: '新布局 · 成长清零',
+    newConfirmTitle: '换一缸水',
+    newConfirmContent: '重新生成鱼群布局，鱼的体型成长会清零，参数保持不变。',
+    newConfirmButton: '换水',
     sceneList: [],
     schema: [],
     params: {},
@@ -41,18 +59,19 @@ Page({
     this.params = params;
     this.seed = seed;
     this.state = scene.create(seed, params, growth);
+    this.imageCache = {};
+    this.sceneImages = {};
 
-    this.setData({
+    this.setData(Object.assign({
       statusBarHeight: this.win.statusBarHeight,
       sceneId: scene.id,
-      sceneName: scene.name,
       sceneList: scenesLib.listScenes(),
       schema: schema,
       params: params,
       panelHidden: !!params.hidePanel,
       canvasCss: this.computeCanvasCss(false, !!params.hidePanel, params.displaySize),
       seedShort: String(seed).slice(-6)
-    });
+    }, sceneUi(scene)));
 
     this._resizeHandler = () => {
       const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
@@ -100,7 +119,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '我的赛博鱼缸，来看看我的鱼',
+      title: (this.scene && this.scene.shareTitle) || '我的赛博鱼缸，来看看我的鱼',
       path: '/pages/tank/tank'
     };
   },
@@ -141,7 +160,7 @@ Page({
             this.scene.update(this.state, dt, this.params);
           },
           render: () => {
-            this.scene.draw(this.ctx, this.state, this.params, { sprites: this.sprites });
+            this.scene.draw(this.ctx, this.state, this.params, { sprites: this.sprites, images: this.sceneImages });
             if (this.state.dirty) {
               this.state.dirty = false;
               this.scheduleSave();
@@ -151,8 +170,44 @@ Page({
         });
 
         this.loop.start();
+        this.loadSceneImages(this.scene);
         this.measureCanvas();
       });
+  },
+
+  loadSceneImages(scene) {
+    const images = {};
+    this.sceneImages = images;
+    const sources = scene && scene.imageSources;
+    if (!sources || !this.canvas) return;
+    if (!this.imageCache) this.imageCache = {};
+    Object.keys(sources).forEach((key) => {
+      const list = Array.isArray(sources[key]) ? sources[key] : [sources[key]];
+      const slots = new Array(list.length);
+      images[key] = slots;
+      list.forEach((src, idx) => {
+        const cached = this.imageCache[src];
+        if (cached) {
+          slots[idx] = cached;
+          return;
+        }
+        let img = null;
+        try {
+          img = this.canvas.createImage
+            ? this.canvas.createImage()
+            : (typeof wx.createImage === 'function' ? wx.createImage() : null);
+        } catch (e) {
+          img = null;
+        }
+        if (!img) return;
+        img.onload = () => {
+          this.imageCache[src] = img;
+          slots[idx] = img;
+        };
+        img.onerror = () => {};
+        img.src = src;
+      });
+    });
   },
 
   measureCanvas() {
@@ -275,9 +330,9 @@ Page({
 
   onNewWater() {
     wx.showModal({
-      title: '换一缸水',
-      content: '重新生成鱼群布局，鱼的体型成长会清零，参数保持不变。',
-      confirmText: '换水',
+      title: this.data.newConfirmTitle || '换一缸水',
+      content: this.data.newConfirmContent || '重新生成鱼群布局，鱼的体型成长会清零，参数保持不变。',
+      confirmText: this.data.newConfirmButton || '换水',
       confirmColor: '#80aaa9',
       success: (res) => {
         if (!res.confirm) return;
@@ -287,7 +342,7 @@ Page({
         this.state = this.scene.create(seed, this.params, {});
         this.setData({ seedShort: String(seed).slice(-6) });
         this.scheduleSave();
-        wx.showToast({ title: '新的一缸水', icon: 'none' });
+        wx.showToast({ title: this.data.newTitle || '新的一缸水', icon: 'none' });
       }
     });
   },
@@ -295,7 +350,7 @@ Page({
   onResetParams() {
     wx.showModal({
       title: '恢复默认参数',
-      content: '所有参数会回到默认值，鱼的成长记忆保留。',
+      content: '所有参数会回到默认值，场景数据保留。',
       confirmText: '恢复',
       confirmColor: '#80aaa9',
       success: (res) => {
@@ -314,17 +369,17 @@ Page({
     const nextParams = paramsLib.normalize(schema, this.params);
     this.saveNow();
     this.scene = scene;
+    this.loadSceneImages(scene);
     this.schema = schema;
     this.params = nextParams;
     this.state = scene.create(this.seed, nextParams, {});
     this.setData(
-      {
+      Object.assign({
         sceneId: scene.id,
-        sceneName: scene.name,
         schema: schema,
         params: nextParams,
         canvasCss: this.computeCanvasCss(this.data.fullscreen, this.data.panelHidden, nextParams.displaySize)
-      },
+      }, sceneUi(scene)),
       () => this.measureCanvas()
     );
     this.scheduleSave();
